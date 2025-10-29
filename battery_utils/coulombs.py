@@ -49,10 +49,10 @@ def compute_coulombs_and_extract(
     def _compute(group: pd.DataFrame) -> pd.DataFrame:
         group = group.copy()
 
-        # --- NEW: stop at first maximum SoC ---
+        #  stop at first maximum SoC 
         max_soc_idx = group[soc_col].idxmax()
         cutoff_time = group.loc[max_soc_idx, time_col]
-        group = group[group[time_col] <= cutoff_time]
+        group = group[group[time_col] <= cutoff_time] #this is to stove
 
         # compute coulomb counting
         group["delta_t"] = group[time_col].diff().dt.total_seconds().fillna(0)
@@ -61,16 +61,16 @@ def compute_coulombs_and_extract(
         group["capacity_Ah"] = group["cum_coulomb"] / 3600.0
         return group
 
-    full_df = df.groupby(bid_col, group_keys=False).apply(_compute)
+    full_df = df.groupby(bid_col, group_keys=False).apply(_compute) # this is to group the batteries by their BID number
 
-    # export extraction still works, but now within truncated data
+    # for exporting the data to csv format
     export_rows = []
     for bid, group in full_df.groupby(bid_col):
         group = group.sort_values(time_col)
 
         min_soc = group[soc_col].min()
-        after_min = group[group[soc_col] >= min_soc]
-        soc_90 = after_min[after_min[soc_col] >= 90]
+        after_min = group[group[soc_col] >= min_soc] # to ensure the data exported has only batteries with fully charged soc 
+        soc_90 = after_min[after_min[soc_col] >= 90] 
 
         if not soc_90.empty:
             export_rows.append(soc_90.iloc[-1])
